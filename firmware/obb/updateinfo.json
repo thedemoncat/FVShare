@@ -1,0 +1,21 @@
+{
+
+	"updateinfo":[
+		{
+			"fwtype":"imu_mobile",
+			"version":"00.00.00.01",
+			"verifycode":"9CD96CF1",
+			"isforce":"0",
+			"releasenotes":"VITLA M IMU V01.00.01.09",
+			"fwname":"IMU_FM200_APP_1.0.1.09_CRC32_9CD96CF1.bin"
+		},
+		{
+			"fwtype":"gmu_mobile",
+			"version":"00.00.00.01",
+			"verifycode":"1F7B56F2",
+			"isforce":"0",
+			"releasenotes":"VITLA M GMU v01.00.00.46",
+			"fwname":"FM200_GMU_APP_v01.00.00.46_CRC32_1F7B56F2.bin"
+		}
+	]
+}

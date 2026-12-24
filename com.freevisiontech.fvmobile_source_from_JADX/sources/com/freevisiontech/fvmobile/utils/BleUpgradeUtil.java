@@ -30,8 +30,10 @@ import com.lzy.okgo.request.Request;
 import com.vise.log.ViseLog;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -602,7 +604,7 @@ public class BleUpgradeUtil {
     /* JADX WARNING: Removed duplicated region for block: B:32:0x0077 A[SYNTHETIC, Splitter:B:32:0x0077] */
     /* JADX WARNING: Removed duplicated region for block: B:37:0x0080 A[SYNTHETIC, Splitter:B:37:0x0080] */
     /* Code decompiled incorrectly, please refer to instructions dump. */
-    private boolean isRightOffset(java.lang.String r9) {
+    private boolean isRightOffset(String path) {
         /*
             r8 = this;
             r3 = 0
@@ -691,7 +693,33 @@ public class BleUpgradeUtil {
             r4 = r5
             goto L_0x0039
         */
-        throw new UnsupportedOperationException("Method not decompiled: com.freevisiontech.fvmobile.utils.BleUpgradeUtil.isRightOffset(java.lang.String):boolean");
+        boolean rightOffset = false;
+        RandomAccessFile randomAccessFile = null;
+        try {
+            randomAccessFile = new RandomAccessFile(path, "r");
+            randomAccessFile.seek(3584);
+            byte[] header = new byte[5];
+            randomAccessFile.read(header);
+            this.ptzType = MyApplication.CURRENT_PTZ_TYPE;
+            if (this.ptzType.equals("") && readHex(header).equals("VILTA")) {
+                rightOffset = true;
+            } else if (this.ptzType.equals("VILTA_MOBILE_FM300") && readHex(header).equals("FM300")) {
+                rightOffset = true;
+            } else if (this.ptzType.equals("VILTA_MOBILE_FM210") && readHex(header).equals("FM210")) {
+                rightOffset = true;
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            if (randomAccessFile != null) {
+                try {
+                    randomAccessFile.close();
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+        return rightOffset;
     }
 
     private String readHex(byte[] value) {
@@ -707,7 +735,7 @@ public class BleUpgradeUtil {
 
     /* JADX WARNING: Removed duplicated region for block: B:22:0x002f A[SYNTHETIC, Splitter:B:22:0x002f] */
     /* Code decompiled incorrectly, please refer to instructions dump. */
-    public byte[] ReadSDCardBinaryResource(java.lang.String r7) {
+    public byte[] ReadSDCardBinaryResource(String path) {
         /*
             r6 = this;
             r0 = 0
@@ -761,6 +789,22 @@ public class BleUpgradeUtil {
             r3 = r4
             goto L_0x0016
         */
-        throw new UnsupportedOperationException("Method not decompiled: com.freevisiontech.fvmobile.utils.BleUpgradeUtil.ReadSDCardBinaryResource(java.lang.String):byte[]");
+        byte[] contents = null;
+        FileInputStream inputStream = null;
+        try {
+            inputStream = new FileInputStream(new File(path));
+            contents = getBytesFromInputStream(inputStream);
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            if (inputStream != null) {
+                try {
+                    inputStream.close();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+        return contents;
     }
 }

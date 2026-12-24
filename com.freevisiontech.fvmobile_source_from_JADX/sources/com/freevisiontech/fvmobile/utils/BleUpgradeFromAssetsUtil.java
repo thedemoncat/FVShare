@@ -4,10 +4,13 @@ import android.content.Context;
 import android.os.Environment;
 import com.freevisiontech.fvmobile.application.MyApplication;
 import com.freevisiontech.fvmobile.common.BleConstant;
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 
 public class BleUpgradeFromAssetsUtil {
     private static final String GMUNAME = "gmu.bin";
@@ -99,7 +102,7 @@ public class BleUpgradeFromAssetsUtil {
 
     /* JADX WARNING: Removed duplicated region for block: B:22:0x002f A[SYNTHETIC, Splitter:B:22:0x002f] */
     /* Code decompiled incorrectly, please refer to instructions dump. */
-    public byte[] ReadSDCardBinaryResource(java.lang.String r7) {
+    public byte[] ReadSDCardBinaryResource(String path) {
         /*
             r6 = this;
             r0 = 0
@@ -153,7 +156,23 @@ public class BleUpgradeFromAssetsUtil {
             r3 = r4
             goto L_0x0016
         */
-        throw new UnsupportedOperationException("Method not decompiled: com.freevisiontech.fvmobile.utils.BleUpgradeFromAssetsUtil.ReadSDCardBinaryResource(java.lang.String):byte[]");
+        byte[] contents = null;
+        FileInputStream inputStream = null;
+        try {
+            inputStream = new FileInputStream(new File(path));
+            contents = getBytesFromInputStream(inputStream);
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            if (inputStream != null) {
+                try {
+                    inputStream.close();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+        return contents;
     }
 
     public String ReadAssertResource(String strAssertFileName) {
@@ -168,7 +187,7 @@ public class BleUpgradeFromAssetsUtil {
     /* JADX WARNING: Removed duplicated region for block: B:10:0x001e A[SYNTHETIC, Splitter:B:10:0x001e] */
     /* JADX WARNING: Removed duplicated region for block: B:22:0x0033 A[SYNTHETIC, Splitter:B:22:0x0033] */
     /* Code decompiled incorrectly, please refer to instructions dump. */
-    public java.lang.String GetStringFromInputStream(java.io.InputStream r7) {
+    public String GetStringFromInputStream(InputStream inputStream) {
         /*
             r6 = this;
             r0 = 0
@@ -225,7 +244,27 @@ public class BleUpgradeFromAssetsUtil {
             r0 = r1
             goto L_0x0021
         */
-        throw new UnsupportedOperationException("Method not decompiled: com.freevisiontech.fvmobile.utils.BleUpgradeFromAssetsUtil.GetStringFromInputStream(java.io.InputStream):java.lang.String");
+        StringBuilder stringBuilder = new StringBuilder();
+        BufferedReader reader = null;
+        try {
+            reader = new BufferedReader(new InputStreamReader(inputStream));
+            while (true) {
+                String line = reader.readLine();
+                if (line == null) {
+                    break;
+                }
+                stringBuilder.append(line);
+            }
+        } catch (IOException e) {
+        } finally {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (IOException e) {
+                }
+            }
+        }
+        return stringBuilder.toString();
     }
 
     public boolean isSdCardExist() {

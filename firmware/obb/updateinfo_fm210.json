@@ -1,0 +1,21 @@
+ {
+	
+	"updateinfo":[
+		{
+			"fwtype":"imu_fm210",
+			"version":"00.00.00.01",
+			"verifycode":"DD31FAC5",
+			"isforce":"0",
+			"releasenotes":"FM210 IMU V01.00.00.03",
+            "fwname":"FM210_IMU_APP_v01.00.00.03_CRC32_DD31FAC5.bin"
+		},
+		{
+			"fwtype":"gmu_fm210",
+			"version":"00.00.00.01",
+			"verifycode":"FD7C1616",
+			"isforce":"0",
+			"releasenotes":"FM210_GMU_APP_V01.00.00.27",
+            "fwname":"FM210_GMU_APP_v01.00.00.27_CRC32_FD7C1616.bin"
+		}
+	]
+ }

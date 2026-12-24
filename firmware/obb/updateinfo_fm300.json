@@ -1,0 +1,21 @@
+ {
+	
+	"updateinfo":[
+		{
+			"fwtype":"imu_fm300",
+			"version":"00.00.00.01",
+			"verifycode":"F914BE2D",
+			"isforce":"0",
+			"releasenotes":"IMU V02.00.02.02",
+            "fwname":"FM300_IMU_APP_v02.00.02.02_CRC32_F914BE2D.bin"
+		},
+		{
+			"fwtype":"gmu_fm300",
+			"version":"00.00.00.01",
+			"verifycode":"75708DF1",
+			"isforce":"0",
+			"releasenotes":"GMU V01.00.02.32",
+            "fwname":"FM300_GMU_APP_v1.0.2.32_CRC32_75708DF1.bin"
+		}
+	]
+ }

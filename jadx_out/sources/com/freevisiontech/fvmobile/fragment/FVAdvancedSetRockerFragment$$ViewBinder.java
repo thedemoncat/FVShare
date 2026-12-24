@@ -1,0 +1,132 @@
+package com.freevisiontech.fvmobile.fragment;
+
+import android.view.View;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.RelativeLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import butterknife.ButterKnife;
+import com.freevisiontech.fvmobile.fragment.FVAdvancedSetRockerFragment;
+
+/* JADX INFO: loaded from: classes33.dex */
+public class FVAdvancedSetRockerFragment$$ViewBinder<T extends FVAdvancedSetRockerFragment> implements ButterKnife.ViewBinder<T> {
+    @Override // butterknife.ButterKnife.ViewBinder
+    public void bind(ButterKnife.Finder finder, T target, Object source) {
+        View view = (View) finder.findRequiredView(source, 2131756032, "field 'sb_pitch_sensitivity'");
+        target.sb_pitch_sensitivity = (SeekBar) finder.castView(view, 2131756032, "field 'sb_pitch_sensitivity'");
+        View view2 = (View) finder.findRequiredView(source, 2131756035, "field 'sb_trunnion_sensitivity'");
+        target.sb_trunnion_sensitivity = (SeekBar) finder.castView(view2, 2131756035, "field 'sb_trunnion_sensitivity'");
+        View view3 = (View) finder.findRequiredView(source, 2131756038, "field 'sb_roll_sensitivity'");
+        target.sb_roll_sensitivity = (SeekBar) finder.castView(view3, 2131756038, "field 'sb_roll_sensitivity'");
+        View view4 = (View) finder.findRequiredView(source, 2131756041, "field 'sb_pitch_speed'");
+        target.sb_pitch_speed = (SeekBar) finder.castView(view4, 2131756041, "field 'sb_pitch_speed'");
+        View view5 = (View) finder.findRequiredView(source, 2131756044, "field 'sb_trunnion_speed'");
+        target.sb_trunnion_speed = (SeekBar) finder.castView(view5, 2131756044, "field 'sb_trunnion_speed'");
+        View view6 = (View) finder.findRequiredView(source, 2131756046, "field 'sb_roll_speed'");
+        target.sb_roll_speed = (SeekBar) finder.castView(view6, 2131756046, "field 'sb_roll_speed'");
+        View view7 = (View) finder.findRequiredView(source, 2131756049, "field 'sb_pitch_dead_zone'");
+        target.sb_pitch_dead_zone = (SeekBar) finder.castView(view7, 2131756049, "field 'sb_pitch_dead_zone'");
+        View view8 = (View) finder.findRequiredView(source, 2131756052, "field 'sb_trunnion_dead_zone'");
+        target.sb_trunnion_dead_zone = (SeekBar) finder.castView(view8, 2131756052, "field 'sb_trunnion_dead_zone'");
+        View view9 = (View) finder.findRequiredView(source, 2131756055, "field 'sb_roll_dead_zone'");
+        target.sb_roll_dead_zone = (SeekBar) finder.castView(view9, 2131756055, "field 'sb_roll_dead_zone'");
+        View view10 = (View) finder.findRequiredView(source, 2131756059, "field 'rg_rocker_orientation'");
+        target.rg_rocker_orientation = (RadioGroup) finder.castView(view10, 2131756059, "field 'rg_rocker_orientation'");
+        View view11 = (View) finder.findRequiredView(source, 2131756060, "field 'rb_up_down'");
+        target.rb_up_down = (RadioButton) finder.castView(view11, 2131756060, "field 'rb_up_down'");
+        View view12 = (View) finder.findRequiredView(source, 2131756061, "field 'rb_left_right'");
+        target.rb_left_right = (RadioButton) finder.castView(view12, 2131756061, "field 'rb_left_right'");
+        View view13 = (View) finder.findRequiredView(source, 2131756033, "field 'tv_pitch_st_pg'");
+        target.tv_pitch_st_pg = (TextView) finder.castView(view13, 2131756033, "field 'tv_pitch_st_pg'");
+        View view14 = (View) finder.findRequiredView(source, 2131756036, "field 'tv_trunnion_st_pg'");
+        target.tv_trunnion_st_pg = (TextView) finder.castView(view14, 2131756036, "field 'tv_trunnion_st_pg'");
+        View view15 = (View) finder.findRequiredView(source, 2131756039, "field 'tv_roll_st_pg'");
+        target.tv_roll_st_pg = (TextView) finder.castView(view15, 2131756039, "field 'tv_roll_st_pg'");
+        View view16 = (View) finder.findRequiredView(source, 2131756042, "field 'tv_pitch_sp_pg'");
+        target.tv_pitch_sp_pg = (TextView) finder.castView(view16, 2131756042, "field 'tv_pitch_sp_pg'");
+        View view17 = (View) finder.findRequiredView(source, 2131756045, "field 'tv_trunnion_sp_pg'");
+        target.tv_trunnion_sp_pg = (TextView) finder.castView(view17, 2131756045, "field 'tv_trunnion_sp_pg'");
+        View view18 = (View) finder.findRequiredView(source, 2131756047, "field 'tv_roll_sp_pg'");
+        target.tv_roll_sp_pg = (TextView) finder.castView(view18, 2131756047, "field 'tv_roll_sp_pg'");
+        View view19 = (View) finder.findRequiredView(source, 2131756050, "field 'tv_pitch_dead_pg'");
+        target.tv_pitch_dead_pg = (TextView) finder.castView(view19, 2131756050, "field 'tv_pitch_dead_pg'");
+        View view20 = (View) finder.findRequiredView(source, 2131756053, "field 'tv_trunnion_dead_pg'");
+        target.tv_trunnion_dead_pg = (TextView) finder.castView(view20, 2131756053, "field 'tv_trunnion_dead_pg'");
+        View view21 = (View) finder.findRequiredView(source, 2131756056, "field 'tv_roll_dead_pg'");
+        target.tv_roll_dead_pg = (TextView) finder.castView(view21, 2131756056, "field 'tv_roll_dead_pg'");
+        View view22 = (View) finder.findRequiredView(source, 2131756062, "field 'cb_up_or_down'");
+        target.cb_up_or_down = (CheckBox) finder.castView(view22, 2131756062, "field 'cb_up_or_down'");
+        View view23 = (View) finder.findRequiredView(source, 2131756063, "field 'cb_left_or_right'");
+        target.cb_left_or_right = (CheckBox) finder.castView(view23, 2131756063, "field 'cb_left_or_right'");
+        View view24 = (View) finder.findRequiredView(source, 2131755965, "field 'll_no_connect_ptz'");
+        target.ll_no_connect_ptz = (LinearLayout) finder.castView(view24, 2131755965, "field 'll_no_connect_ptz'");
+        View view25 = (View) finder.findRequiredView(source, 2131755203, "field 'scrollview'");
+        target.scrollview = (ScrollView) finder.castView(view25, 2131755203, "field 'scrollview'");
+        View view26 = (View) finder.findRequiredView(source, 2131755966, "field 'll_connect_ptz'");
+        target.ll_connect_ptz = (LinearLayout) finder.castView(view26, 2131755966, "field 'll_connect_ptz'");
+        View view27 = (View) finder.findRequiredView(source, 2131756057, "field 'layout_advance_joystick_dead_zone_what'");
+        target.layout_advance_joystick_dead_zone_what = (TextView) finder.castView(view27, 2131756057, "field 'layout_advance_joystick_dead_zone_what'");
+        View view28 = (View) finder.findRequiredView(source, 2131756031, "field 'rl_pitch_axis_sensitivity'");
+        target.rl_pitch_axis_sensitivity = (RelativeLayout) finder.castView(view28, 2131756031, "field 'rl_pitch_axis_sensitivity'");
+        View view29 = (View) finder.findRequiredView(source, 2131756034, "field 'rl_pan_axis_sensitivity'");
+        target.rl_pan_axis_sensitivity = (RelativeLayout) finder.castView(view29, 2131756034, "field 'rl_pan_axis_sensitivity'");
+        View view30 = (View) finder.findRequiredView(source, 2131756037, "field 'rl_roll_axis_sensitivity'");
+        target.rl_roll_axis_sensitivity = (RelativeLayout) finder.castView(view30, 2131756037, "field 'rl_roll_axis_sensitivity'");
+        View view31 = (View) finder.findRequiredView(source, 2131756040, "field 'rl_pitch_speed'");
+        target.rl_pitch_speed = (RelativeLayout) finder.castView(view31, 2131756040, "field 'rl_pitch_speed'");
+        View view32 = (View) finder.findRequiredView(source, 2131756043, "field 'rl_pan_speed'");
+        target.rl_pan_speed = (RelativeLayout) finder.castView(view32, 2131756043, "field 'rl_pan_speed'");
+        View view33 = (View) finder.findRequiredView(source, 2131755985, "field 'rl_roll_speed'");
+        target.rl_roll_speed = (RelativeLayout) finder.castView(view33, 2131755985, "field 'rl_roll_speed'");
+        View view34 = (View) finder.findRequiredView(source, 2131756048, "field 'rl_pitch_axis_dead_zone'");
+        target.rl_pitch_axis_dead_zone = (RelativeLayout) finder.castView(view34, 2131756048, "field 'rl_pitch_axis_dead_zone'");
+        View view35 = (View) finder.findRequiredView(source, 2131756051, "field 'rl_pan_axis_dead_zone'");
+        target.rl_pan_axis_dead_zone = (RelativeLayout) finder.castView(view35, 2131756051, "field 'rl_pan_axis_dead_zone'");
+        View view36 = (View) finder.findRequiredView(source, 2131756054, "field 'rl_roll_axis_dead_zone'");
+        target.rl_roll_axis_dead_zone = (RelativeLayout) finder.castView(view36, 2131756054, "field 'rl_roll_axis_dead_zone'");
+    }
+
+    @Override // butterknife.ButterKnife.ViewBinder
+    public void unbind(T target) {
+        target.sb_pitch_sensitivity = null;
+        target.sb_trunnion_sensitivity = null;
+        target.sb_roll_sensitivity = null;
+        target.sb_pitch_speed = null;
+        target.sb_trunnion_speed = null;
+        target.sb_roll_speed = null;
+        target.sb_pitch_dead_zone = null;
+        target.sb_trunnion_dead_zone = null;
+        target.sb_roll_dead_zone = null;
+        target.rg_rocker_orientation = null;
+        target.rb_up_down = null;
+        target.rb_left_right = null;
+        target.tv_pitch_st_pg = null;
+        target.tv_trunnion_st_pg = null;
+        target.tv_roll_st_pg = null;
+        target.tv_pitch_sp_pg = null;
+        target.tv_trunnion_sp_pg = null;
+        target.tv_roll_sp_pg = null;
+        target.tv_pitch_dead_pg = null;
+        target.tv_trunnion_dead_pg = null;
+        target.tv_roll_dead_pg = null;
+        target.cb_up_or_down = null;
+        target.cb_left_or_right = null;
+        target.ll_no_connect_ptz = null;
+        target.scrollview = null;
+        target.ll_connect_ptz = null;
+        target.layout_advance_joystick_dead_zone_what = null;
+        target.rl_pitch_axis_sensitivity = null;
+        target.rl_pan_axis_sensitivity = null;
+        target.rl_roll_axis_sensitivity = null;
+        target.rl_pitch_speed = null;
+        target.rl_pan_speed = null;
+        target.rl_roll_speed = null;
+        target.rl_pitch_axis_dead_zone = null;
+        target.rl_pan_axis_dead_zone = null;
+        target.rl_roll_axis_dead_zone = null;
+    }
+}

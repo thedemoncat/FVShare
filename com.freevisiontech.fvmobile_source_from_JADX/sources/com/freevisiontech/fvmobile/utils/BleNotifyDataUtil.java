@@ -4,12 +4,23 @@ import android.content.Context;
 import android.support.annotation.NonNull;
 import com.freevisiontech.fvmobile.application.MyApplication;
 import com.freevisiontech.fvmobile.common.BleConstant;
-import com.umeng.analytics.pro.C0217dk;
 import com.vise.log.ViseLog;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Разбор кадров, приходящих от стабилизатора по BLE.
+ *
+ * Кадр всегда 20 байт. Тег в байте 0: 0x3A — запрос одного параметра,
+ * 0xA3 — ответ на него, 0x5A — запись параметра, 0xA5 — подтверждение записи,
+ * 0x55 — асинхронная синхронизация статуса. Многобайтовые значения — little-endian.
+ */
 public class BleNotifyDataUtil {
+    private static final int FRAME_TAG_PARAMETER_REPLY = 0xA3;
+    private static final int FRAME_TAG_SET = 0x5A;
+    private static final int FRAME_TAG_SET_ACK = 0xA5;
+    private static final int FRAME_TAG_STATUS_SYNC = 0x55;
+
     private static BleNotifyDataUtil bleNotifyDataUtil;
     private static Map<Byte, Boolean> changeMap;
     private static Map<String, Integer> map;
@@ -96,11 +107,14 @@ public class BleNotifyDataUtil {
         return true;
     }
 
+    /**
+     * Асинхронный статус: кадр 0x55, байт 1 — номер статуса (1..14), байт 2 — значение.
+     */
     public Map<Byte, Boolean> setPtzStatusSyncNotifyData(byte[] value) {
         if (value == null) {
             return null;
         }
-        if ((value[0] & 255) == 85) {
+        if ((value[0] & 255) == FRAME_TAG_STATUS_SYNC) {
             if ((value[1] & 255) == 1) {
                 BlePtzParasConstant.SYNC_PTZ_DORMANCY_SWITCH = value[2] & 255;
             } else if ((value[1] & 255) == 2) {
@@ -139,1028 +153,326 @@ public class BleNotifyDataUtil {
         return changeMap;
     }
 
+    /**
+     * Ответ стабилизатора на запись параметра (тег 0x5A или 0xA5).
+     * Возвращает номер параметра, 0 — кадр не распознан.
+     */
     public byte setPtzSettingParametersNotifyData(byte[] value) {
         if (value == null) {
             return 0;
         }
-        if ((value[0] & 255) != 165 && (value[0] & 255) != 90) {
+        if ((value[0] & 255) != FRAME_TAG_SET_ACK && (value[0] & 255) != FRAME_TAG_SET) {
             return 0;
         }
-        if ((value[1] & 255) == 4) {
-            BlePtzParasConstant.SET_PTZ_RESET_TO_DEFAULT = value[2] & 255;
-            return 4;
-        } else if ((value[1] & 255) == 5) {
-            BlePtzParasConstant.SET_PTZ_FOLLOW_MODE = value[2] & 255;
-            return 5;
-        } else if ((value[1] & 255) == 9) {
-            BlePtzParasConstant.SET_PITCH_OF_FOLLOW_SPEED_SETTING_FOR = value[2] & 255;
-            BlePtzParasConstant.SET_ROLL_OF_FOLLOW_SPEED_SETTING_FOR = value[3] & 255;
-            BlePtzParasConstant.SET_YAW_OF_FOLLOW_SPEED_SETTING_FOR = value[4] & 255;
-            return 9;
-        } else if ((value[1] & 255) == 10) {
-            BlePtzParasConstant.SET_PITCH_OF_PTZ_FOLLOW_DEADBAND = value[2] & 255;
-            BlePtzParasConstant.SET_ROLL_OF_PTZ_FOLLOW_DEADBAND = value[3] & 255;
-            BlePtzParasConstant.SET_YAW_OF_PTZ_FOLLOW_DEADBAND = value[4] & 255;
-            return 10;
-        } else if ((value[1] & 255) == 11) {
-            BlePtzParasConstant.SET_PITCH_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[2];
-            BlePtzParasConstant.SET_ROLL_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[3];
-            BlePtzParasConstant.SET_YAW_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[4];
-            return 11;
-        } else if ((value[1] & 255) == 12) {
-            BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_DEAD_ZONE = value[2] & 255;
-            BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_DEAD_ZONE = value[3] & 255;
-            BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_DEAD_ZONE = value[4] & 255;
-            return 12;
-        } else if ((value[1] & 255) == 13) {
-            BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SPEED = value[2] & 255;
-            BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SPEED = value[3] & 255;
-            BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SPEED = value[4] & 255;
-            return C0217dk.f721k;
-        } else if ((value[1] & 255) == 14) {
-            BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[2] & 255;
-            BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[3] & 255;
-            BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[4] & 255;
-            return C0217dk.f722l;
-        } else if ((value[1] & 255) == 15) {
-            BlePtzParasConstant.SET_UP_OR_DOWN_OF_ROCKER_FOR_ORIENTATION = value[2] & 255;
-            BlePtzParasConstant.SET_LEFT_OR_RIGHT_OF_ROCKER_FOR_ORIENTATION = value[3] & 255;
-            return C0217dk.f723m;
-        } else if ((value[1] & 255) == 16) {
-            BlePtzParasConstant.SET_MOTOR_DORMANCY_SWITCH = value[2] & 255;
-            return C0217dk.f724n;
-        } else if ((value[1] & 255) == 17) {
-            BlePtzParasConstant.SET_SILENT_MODE_SWITCH = value[2] & 255;
-            return ClosedCaptionCtrl.MID_ROW_CHAN_1;
-        } else if ((value[1] & 255) == 18) {
-            BlePtzParasConstant.SET_MANUAL_MODE_SWITCH = value[2] & 255;
-            return 18;
-        } else if ((value[1] & 255) == 19) {
-            BlePtzParasConstant.SET_PTZ_SELF_TIMER_SWITCH = value[2] & 255;
-            return 19;
-        } else if ((value[1] & 255) == 20) {
-            BlePtzParasConstant.SET_PTZ_ATTITUDE_RESET_SWITCH = value[2] & 255;
-            return ClosedCaptionCtrl.MISC_CHAN_1;
-        } else if ((value[1] & 255) == 21) {
-            BlePtzParasConstant.SET_SELF_FOLLOW_MODE_SWITCH = value[2] & 255;
-            return 21;
-        } else if ((value[1] & 255) == 22) {
-            BlePtzParasConstant.SET_PHONE_CHECK_SWICTH = value[2] & 255;
-            return 22;
-        } else if ((value[1] & 255) == 23) {
-            BlePtzParasConstant.SET_PTZ_CALIBRATION_SWITCH = value[2] & 255;
-            return ClosedCaptionCtrl.TAB_OFFSET_CHAN_1;
-        } else if ((value[1] & 255) == 24) {
-            BlePtzParasConstant.SET_PHONE_BATTERY_CHARGING_SWITCH = value[2] & 255;
-            return 24;
-        } else if ((value[1] & 255) == 25) {
-            BlePtzParasConstant.SET_CONTEXTUAL_MODEL = value[2] & 255;
-            return ClosedCaptionCtrl.MID_ROW_CHAN_2;
-        } else if ((value[1] & 255) == 34) {
-            return 34;
-        } else {
-            if ((value[1] & 255) == 35) {
+        switch (value[1] & 255) {
+            case 4:
+                BlePtzParasConstant.SET_PTZ_RESET_TO_DEFAULT = value[2] & 255;
+                return 4;
+            case 5:
+                BlePtzParasConstant.SET_PTZ_FOLLOW_MODE = value[2] & 255;
+                return 5;
+            case 9:
+                BlePtzParasConstant.SET_PITCH_OF_FOLLOW_SPEED_SETTING_FOR = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_FOLLOW_SPEED_SETTING_FOR = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_FOLLOW_SPEED_SETTING_FOR = value[4] & 255;
+                return 9;
+            case 10:
+                BlePtzParasConstant.SET_PITCH_OF_PTZ_FOLLOW_DEADBAND = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_PTZ_FOLLOW_DEADBAND = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_PTZ_FOLLOW_DEADBAND = value[4] & 255;
+                return 10;
+            case 11:
+                BlePtzParasConstant.SET_PITCH_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[2];
+                BlePtzParasConstant.SET_ROLL_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[3];
+                BlePtzParasConstant.SET_YAW_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[4];
+                return 11;
+            case 12:
+                BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_DEAD_ZONE = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_DEAD_ZONE = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_DEAD_ZONE = value[4] & 255;
+                return 12;
+            case 13:
+                BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SPEED = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SPEED = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SPEED = value[4] & 255;
+                return 13;
+            case 14:
+                BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[4] & 255;
+                return 14;
+            case 15:
+                BlePtzParasConstant.SET_UP_OR_DOWN_OF_ROCKER_FOR_ORIENTATION = value[2] & 255;
+                BlePtzParasConstant.SET_LEFT_OR_RIGHT_OF_ROCKER_FOR_ORIENTATION = value[3] & 255;
+                return 15;
+            case 16:
+                BlePtzParasConstant.SET_MOTOR_DORMANCY_SWITCH = value[2] & 255;
+                return 16;
+            case 17:
+                BlePtzParasConstant.SET_SILENT_MODE_SWITCH = value[2] & 255;
+                return 17;
+            case 18:
+                BlePtzParasConstant.SET_MANUAL_MODE_SWITCH = value[2] & 255;
+                return 18;
+            case 19:
+                BlePtzParasConstant.SET_PTZ_SELF_TIMER_SWITCH = value[2] & 255;
+                return 19;
+            case 20:
+                BlePtzParasConstant.SET_PTZ_ATTITUDE_RESET_SWITCH = value[2] & 255;
+                return 20;
+            case 21:
+                BlePtzParasConstant.SET_SELF_FOLLOW_MODE_SWITCH = value[2] & 255;
+                return 21;
+            case 22:
+                BlePtzParasConstant.SET_PHONE_CHECK_SWICTH = value[2] & 255;
+                return 22;
+            case 23:
+                BlePtzParasConstant.SET_PTZ_CALIBRATION_SWITCH = value[2] & 255;
+                return 23;
+            case 24:
+                BlePtzParasConstant.SET_PHONE_BATTERY_CHARGING_SWITCH = value[2] & 255;
+                return 24;
+            case 25:
+                BlePtzParasConstant.SET_CONTEXTUAL_MODEL = value[2] & 255;
+                return 25;
+            case 34:
+                return 34;
+            case 35:
                 return 35;
-            }
-            if ((value[1] & 255) == 36) {
+            case 36:
                 return 36;
-            }
-            if ((value[1] & 255) == 37) {
-                return ClosedCaptionCtrl.ROLL_UP_CAPTIONS_2_ROWS;
-            }
-            if ((value[1] & 255) == 38) {
-                return ClosedCaptionCtrl.ROLL_UP_CAPTIONS_3_ROWS;
-            }
-            if ((value[1] & 255) == 39) {
-                return ClosedCaptionCtrl.ROLL_UP_CAPTIONS_4_ROWS;
-            }
-            if ((value[1] & 255) == 40) {
+            case 37:
+                return 37;
+            case 38:
+                return 38;
+            case 39:
+                return 39;
+            case 40:
                 return 40;
-            }
-            if ((value[1] & 255) == 49) {
+            case 49:
                 if (this.mPtzType.equals(BleConstant.FM_300)) {
                     BlePtzParasConstant.SET_FM300_KALEIDOSCOPE_MODE_SWITCH = value[2] & 255;
                 } else {
                     BlePtzParasConstant.SET_ROLL_OR_EXPOSURE_MODEL = value[2] & 255;
                 }
                 return 49;
-            } else if ((value[1] & 255) != 86) {
-                return 0;
-            } else {
+            case 86:
                 BlePtzParasConstant.SET_FOCUS_KNOB_FUNCTION = value[2] & 255;
                 BlePtzParasConstant.SET_THUMB_WHEEL_SELECTION = value[2] & 255;
                 if (BlePtzParasConstant.SET_THUMB_WHEEL_SELECTION == 1) {
                     BlePtzParasConstant.SET_THUMB_WHEEL_SELECTION = 21;
                 }
                 return 86;
-            }
+            default:
+                return 0;
         }
     }
 
-    /* JADX WARNING: type inference failed for: r9v0, types: [byte[]] */
-    /* JADX WARNING: type inference failed for: r0v1, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v4, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v6, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v8, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v10, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v12, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v14, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v16, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v18, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v20, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v22, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v24, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v26, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v28, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v30, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v32, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v34, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v36, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v38, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v40, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v42, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v44, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v46, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v48, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v50, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v52, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v54, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v56, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v58, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v60, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v62, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v66, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v68, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v71, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v72, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v73, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v75, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v77, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v79, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v82, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v84, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v85, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v88, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v91, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v32, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v96, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v36, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v101, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v40, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v106, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v44, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v111, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v48, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v116, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v52, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v123, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v125, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v127, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v130, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v133, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v136, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v139, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v142, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v146, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v148, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v149, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v152, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v155, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v56, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v160, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v60, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v165, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v64, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v170, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v68, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v175, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v72, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v180, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r1v76, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v187, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v189, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v191, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v194, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v197, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v200, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v203, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v206, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v209, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v212, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v215, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v218, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v223, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v228, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v230, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v232, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v234, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v237, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v240, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v243, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v246, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v248, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v250, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v252, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v255, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v258, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v261, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v264, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v267, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v270, types: [byte] */
-    /* JADX WARNING: type inference failed for: r1v80, types: [byte] */
-    /* JADX WARNING: type inference failed for: r1v81, types: [byte] */
-    /* JADX WARNING: type inference failed for: r2v1, types: [byte] */
-    /* JADX WARNING: type inference failed for: r3v1, types: [byte] */
-    /* JADX WARNING: type inference failed for: r4v1, types: [byte] */
-    /* JADX WARNING: type inference failed for: r5v1, types: [byte] */
-    /* JADX WARNING: type inference failed for: r6v1, types: [byte] */
-    /* JADX WARNING: type inference failed for: r1v82, types: [byte] */
-    /* JADX WARNING: type inference failed for: r2v2, types: [byte] */
-    /* JADX WARNING: type inference failed for: r3v2, types: [byte] */
-    /* JADX WARNING: type inference failed for: r4v2, types: [byte] */
-    /* JADX WARNING: type inference failed for: r5v2, types: [byte] */
-    /* JADX WARNING: type inference failed for: r6v2, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v289, types: [byte] */
-    /* JADX WARNING: type inference failed for: r1v83, types: [byte] */
-    /* JADX WARNING: type inference failed for: r2v3, types: [byte] */
-    /* JADX WARNING: type inference failed for: r3v3, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v292, types: [byte] */
-    /* JADX WARNING: type inference failed for: r1v85, types: [byte] */
-    /* JADX WARNING: type inference failed for: r2v5, types: [byte] */
-    /* JADX WARNING: type inference failed for: r3v5, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v295, types: [byte] */
-    /* JADX WARNING: type inference failed for: r1v87, types: [byte] */
-    /* JADX WARNING: type inference failed for: r2v7, types: [byte] */
-    /* JADX WARNING: type inference failed for: r3v7, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v298, types: [byte] */
-    /* JADX WARNING: type inference failed for: r1v89, types: [byte] */
-    /* JADX WARNING: type inference failed for: r2v9, types: [byte] */
-    /* JADX WARNING: type inference failed for: r3v9, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v301, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v304, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v307, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v310, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v313, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v316, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v319, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v322, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v325, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v328, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v331, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v334, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v337, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v339, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v342, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v344, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v346, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v349, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v351, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v353, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v356, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v358, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v360, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v363, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v364, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v365, types: [byte, int] */
-    /* JADX WARNING: type inference failed for: r0v367, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v369, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v371, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v374, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v376, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v378, types: [byte] */
-    /* JADX WARNING: type inference failed for: r0v381, types: [byte] */
-    /* JADX WARNING: Unknown variable types count: 1 */
-    /* Code decompiled incorrectly, please refer to instructions dump. */
-    public byte setPtzGetParametersNotifyData(byte[] r9) {
-        /*
-            r8 = this;
-            r5 = 65280(0xff00, float:9.1477E-41)
-            r6 = 4
-            r4 = 3
-            r3 = 2
-            r2 = 1
-            if (r9 != 0) goto L_0x000b
-            r0 = 0
-        L_0x000a:
-            return r0
-        L_0x000b:
-            r0 = 0
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 163(0xa3, float:2.28E-43)
-            if (r0 != r1) goto L_0x0430
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 5
-            if (r0 != r1) goto L_0x0023
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PTZ_FOLLOW_MODE = r0
-            r0 = 5
-            goto L_0x000a
-        L_0x0023:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 9
-            if (r0 != r1) goto L_0x0040
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_FOLLOW_SPEED_SETTING_FOR = r0
-            byte r0 = r9[r4]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_FOLLOW_SPEED_SETTING_FOR = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_FOLLOW_SPEED_SETTING_FOR = r0
-            r0 = 9
-            goto L_0x000a
-        L_0x0040:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 10
-            if (r0 != r1) goto L_0x005d
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_PTZ_FOLLOW_DEADBAND = r0
-            byte r0 = r9[r4]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_PTZ_FOLLOW_DEADBAND = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_PTZ_FOLLOW_DEADBAND = r0
-            r0 = 10
-            goto L_0x000a
-        L_0x005d:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 11
-            if (r0 != r1) goto L_0x0074
-            byte r0 = r9[r3]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = r0
-            byte r0 = r9[r4]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = r0
-            byte r0 = r9[r6]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = r0
-            r0 = 11
-            goto L_0x000a
-        L_0x0074:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 12
-            if (r0 != r1) goto L_0x0092
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_DEAD_ZONE = r0
-            byte r0 = r9[r4]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_DEAD_ZONE = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_DEAD_ZONE = r0
-            r0 = 12
-            goto L_0x000a
-        L_0x0092:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 13
-            if (r0 != r1) goto L_0x00b0
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SPEED = r0
-            byte r0 = r9[r4]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SPEED = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SPEED = r0
-            r0 = 13
-            goto L_0x000a
-        L_0x00b0:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 14
-            if (r0 != r1) goto L_0x00ce
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SENSITIVITY_CURVE = r0
-            byte r0 = r9[r4]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SENSITIVITY_CURVE = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SENSITIVITY_CURVE = r0
-            r0 = 14
-            goto L_0x000a
-        L_0x00ce:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 15
-            if (r0 != r1) goto L_0x00e6
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_UP_OR_DOWN_OF_ROCKER_FOR_ORIENTATION = r0
-            byte r0 = r9[r4]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_LEFT_OR_RIGHT_OF_ROCKER_FOR_ORIENTATION = r0
-            r0 = 15
-            goto L_0x000a
-        L_0x00e6:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 16
-            if (r0 != r1) goto L_0x00f8
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_MOTOR_DORMANCY_SWITCH = r0
-            r0 = 16
-            goto L_0x000a
-        L_0x00f8:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 17
-            if (r0 != r1) goto L_0x010a
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_SILENT_MODE_SWITCH = r0
-            r0 = 17
-            goto L_0x000a
-        L_0x010a:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 18
-            if (r0 != r1) goto L_0x011c
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_MANUAL_MODE_SWITCH = r0
-            r0 = 18
-            goto L_0x000a
-        L_0x011c:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 19
-            if (r0 != r1) goto L_0x012e
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PTZ_SELF_TIMER_SWITCH = r0
-            r0 = 19
-            goto L_0x000a
-        L_0x012e:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 20
-            if (r0 != r1) goto L_0x0140
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PTZ_ATTITUDE_RESET_SWITCH = r0
-            r0 = 20
-            goto L_0x000a
-        L_0x0140:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 21
-            if (r0 != r1) goto L_0x0152
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_SELF_FOLLOW_MODE_SWITCH = r0
-            r0 = 21
-            goto L_0x000a
-        L_0x0152:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 22
-            if (r0 != r1) goto L_0x0164
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PHONE_CHECK_SWICTH = r0
-            r0 = 22
-            goto L_0x000a
-        L_0x0164:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 23
-            if (r0 != r1) goto L_0x0176
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PTZ_CALIBRATION_SWITCH = r0
-            r0 = 23
-            goto L_0x000a
-        L_0x0176:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 24
-            if (r0 != r1) goto L_0x0188
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PHONE_BATTERY_CHARGING_SWITCH = r0
-            r0 = 24
-            goto L_0x000a
-        L_0x0188:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 25
-            if (r0 != r1) goto L_0x019a
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_CONTEXTUAL_MODEL = r0
-            r0 = 25
-            goto L_0x000a
-        L_0x019a:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 26
-            if (r0 != r1) goto L_0x0205
-            r0 = 5
-            byte r0 = r9[r0]
-            byte r1 = r9[r6]
-            byte r2 = r9[r4]
-            byte r3 = r9[r3]
-            java.lang.String r0 = r8.getVersion2String(r0, r1, r2, r3)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_IMU_FIRMWARE_BOOT_VERSION = r0
-            r0 = 9
-            byte r0 = r9[r0]
-            r1 = 8
-            byte r1 = r9[r1]
-            r2 = 7
-            byte r2 = r9[r2]
-            r3 = 6
-            byte r3 = r9[r3]
-            java.lang.String r0 = r8.getVersion2String(r0, r1, r2, r3)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_IMU_FIRMWARE_APP_VERSION_STRING = r0
-            r0 = 13
-            byte r0 = r9[r0]
-            r1 = 12
-            byte r1 = r9[r1]
-            r2 = 11
-            byte r2 = r9[r2]
-            r3 = 10
-            byte r3 = r9[r3]
-            java.lang.String r0 = r8.getVersion2String(r0, r1, r2, r3)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_GMU_FIRMWARE_BOOT_VERSION = r0
-            r0 = 17
-            byte r0 = r9[r0]
-            r1 = 16
-            byte r1 = r9[r1]
-            r2 = 15
-            byte r2 = r9[r2]
-            r3 = 14
-            byte r3 = r9[r3]
-            java.lang.String r0 = r8.getVersion2String(r0, r1, r2, r3)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_GMU_FIRMWARE_APP_VERSION_STRING = r0
-            r0 = 18
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_GMU_FIRMWARE_ID = r0
-            r0 = 19
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_IMU_FIRMWARE_ID = r0
-            r0 = 26
-            goto L_0x000a
-        L_0x0205:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 27
-            if (r0 != r1) goto L_0x0254
-            byte r0 = r9[r4]
-            byte r1 = r9[r3]
-            java.lang.String r0 = r8.getVersion2String(r0, r1)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_COMMUNICATION_PROTOCOL_VERSION = r0
-            r0 = 9
-            byte r1 = r9[r0]
-            r0 = 8
-            byte r2 = r9[r0]
-            r0 = 7
-            byte r3 = r9[r0]
-            r0 = 6
-            byte r4 = r9[r0]
-            r0 = 5
-            byte r5 = r9[r0]
-            byte r6 = r9[r6]
-            r0 = r8
-            java.lang.String r0 = r0.getVersion2String(r1, r2, r3, r4, r5, r6)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PRODUCT_ID_NUMBER = r0
-            r0 = 15
-            byte r1 = r9[r0]
-            r0 = 14
-            byte r2 = r9[r0]
-            r0 = 13
-            byte r3 = r9[r0]
-            r0 = 12
-            byte r4 = r9[r0]
-            r0 = 11
-            byte r5 = r9[r0]
-            r0 = 10
-            byte r6 = r9[r0]
-            r0 = r8
-            java.lang.String r0 = r0.getVersion2String(r1, r2, r3, r4, r5, r6)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_MAC_ADDRESS = r0
-            r0 = 27
-            goto L_0x000a
-        L_0x0254:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 28
-            if (r0 != r1) goto L_0x02c9
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PTZ_FOLLOW_MODE = r0
-            byte r0 = r9[r4]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_FOLLOW_SPEED_SETTING_FOR = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_FOLLOW_SPEED_SETTING_FOR = r0
-            r0 = 5
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_FOLLOW_SPEED_SETTING_FOR = r0
-            r0 = 6
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_PTZ_FOLLOW_DEADBAND = r0
-            r0 = 7
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_PTZ_FOLLOW_DEADBAND = r0
-            r0 = 8
-            byte r0 = r9[r0]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = r0
-            r0 = 9
-            byte r0 = r9[r0]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = r0
-            r0 = 10
-            byte r0 = r9[r0]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = r0
-            r0 = 11
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_DEAD_ZONE = r0
-            r0 = 12
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_DEAD_ZONE = r0
-            r0 = 13
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SPEED = r0
-            r0 = 14
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SPEED = r0
-            r0 = 15
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SENSITIVITY_CURVE = r0
-            r0 = 16
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SENSITIVITY_CURVE = r0
-            r0 = 28
-            goto L_0x000a
-        L_0x02c9:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 29
-            if (r0 != r1) goto L_0x0350
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_UP_OR_DOWN_OF_ROCKER_FOR_ORIENTATION = r0
-            byte r0 = r9[r4]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_LEFT_OR_RIGHT_OF_ROCKER_FOR_ORIENTATION = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_MOTOR_DORMANCY_SWITCH = r0
-            r0 = 5
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_SILENT_MODE_SWITCH = r0
-            r0 = 6
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_MANUAL_MODE_SWITCH = r0
-            r0 = 7
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PTZ_SELF_TIMER_SWITCH = r0
-            r0 = 8
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PTZ_ATTITUDE_RESET_SWITCH = r0
-            r0 = 9
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_SELF_FOLLOW_MODE_SWITCH = r0
-            r0 = 10
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PHONE_CHECK_SWICTH = r0
-            r0 = 11
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PTZ_CALIBRATION_SWITCH = r0
-            r0 = 12
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_PHONE_BATTERY_CHARGING_SWITCH = r0
-            r0 = 13
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_CONTEXTUAL_MODEL = r0
-            java.lang.String r0 = r8.mPtzType
-            java.lang.String r1 = "VILTA_MOBILE_FM300"
-            boolean r0 = r0.equals(r1)
-            if (r0 == 0) goto L_0x0347
-            r0 = 14
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_FM300_KALEIDOSCOPE_MODE_SWITCH = r0
-        L_0x033b:
-            com.freevisiontech.fvmobile.utils.MoveTimelapseUtil.getInstance()
-            int r0 = com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_MOTOR_DORMANCY_SWITCH
-            com.freevisiontech.fvmobile.utils.MoveTimelapseUtil.setCameraFvShareSleep(r0)
-            r0 = 29
-            goto L_0x000a
-        L_0x0347:
-            r0 = 14
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OR_EXPOSURE_MODEL = r0
-            goto L_0x033b
-        L_0x0350:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 30
-            if (r0 != r1) goto L_0x03e9
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_CHARGING_NOTIFY = r0
-            byte r0 = r9[r4]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_TEMPERATURE = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_SURPLUS_CAPACITY_PERCENTAGE = r0
-            r0 = 5
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_SURPLUS_LIFE_PERCENTAGE = r0
-            r0 = 6
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 7
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_VOLTAGE = r0
-            r0 = 8
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 9
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r7 = r0 + r1
-            r0 = 32767(0x7fff, float:4.5916E-41)
-            if (r7 <= r0) goto L_0x03e6
-            r0 = 65536(0x10000, float:9.18355E-41)
-            int r0 = r7 - r0
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_CAPACITY = r0
-        L_0x039a:
-            r0 = 10
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 11
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_SURPLUS_CAPACITY = r0
-            r0 = 12
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 13
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_FULL_CAPACITY = r0
-            r0 = 14
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 15
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_DESIGN_CAPACITY = r0
-            r0 = 16
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 17
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_CIRCULATION_COUNT = r0
-            r0 = 30
-            goto L_0x000a
-        L_0x03e6:
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_CAPACITY = r7
-            goto L_0x039a
-        L_0x03e9:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 37
-            if (r0 != r1) goto L_0x0433
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_FOLLOW_SPEED_SETTING_FOR = r0
-            byte r0 = r9[r4]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_PTZ_FOLLOW_DEADBAND = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_DEAD_ZONE = r0
-            r0 = 5
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SPEED = r0
-            r0 = 6
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SENSITIVITY_CURVE = r0
-            r0 = 7
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_FN_OPTION = r0
-            r0 = 10
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_FOCUS_KNOB_FUNCTION = r0
-            r0 = 10
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_THUMB_WHEEL_SELECTION = r0
-            int r0 = com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_THUMB_WHEEL_SELECTION
-            if (r0 != r2) goto L_0x0430
-            r0 = 21
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_THUMB_WHEEL_SELECTION = r0
-        L_0x0430:
-            r0 = 0
-            goto L_0x000a
-        L_0x0433:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 31
-            if (r0 != r1) goto L_0x04cc
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_CHARGING_NOTIFY = r0
-            byte r0 = r9[r4]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_TEMPERATURE = r0
-            byte r0 = r9[r6]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_SURPLUS_CAPACITY_PERCENTAGE = r0
-            r0 = 5
-            byte r0 = r9[r0]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_SURPLUS_LIFE_PERCENTAGE = r0
-            r0 = 6
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 7
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_VOLTAGE = r0
-            r0 = 8
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 9
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r7 = r0 + r1
-            r0 = 32767(0x7fff, float:4.5916E-41)
-            if (r7 <= r0) goto L_0x04c9
-            r0 = 65536(0x10000, float:9.18355E-41)
-            int r0 = r7 - r0
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_CAPACITY = r0
-        L_0x047d:
-            r0 = 10
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 11
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_SURPLUS_CAPACITY = r0
-            r0 = 12
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 13
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_FULL_CAPACITY = r0
-            r0 = 14
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 15
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_DESIGN_CAPACITY = r0
-            r0 = 16
-            byte r0 = r9[r0]
-            int r0 = r0 << 0
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 17
-            byte r1 = r9[r1]
-            int r1 = r1 << 8
-            r1 = r1 & r5
-            int r0 = r0 + r1
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_CIRCULATION_COUNT = r0
-            r0 = 31
-            goto L_0x000a
-        L_0x04c9:
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_BATTERY_CAPACITY = r7
-            goto L_0x047d
-        L_0x04cc:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 32
-            if (r0 != r1) goto L_0x04ea
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PITCH_OF_PTZ_MOTOR_OUTPUT = r0
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_ROLL_OF_PTZ_MOTOR_OUTPUT = r0
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_YAW_OF_PTZ_MOTOR_OUTPUT = r0
-            r0 = 32
-            goto L_0x000a
-        L_0x04ea:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 33
-            if (r0 != r1) goto L_0x0502
-            byte r0 = r9[r3]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PITCH_OF_PTZ_REAL_TIME_ATTITUDE = r0
-            byte r0 = r9[r4]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_ROLL_OF_PTZ_REAL_TIME_ATTITUDE = r0
-            byte r0 = r9[r6]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_YAW_OF_PTZ_REAL_TIME_ATTITUDE = r0
-            r0 = 33
-            goto L_0x000a
-        L_0x0502:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 49
-            if (r0 != r1) goto L_0x0514
-            byte r0 = r9[r3]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.SET_ROLL_OR_EXPOSURE_MODEL = r0
-            r0 = 49
-            goto L_0x000a
-        L_0x0514:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 58
-            if (r0 != r1) goto L_0x0524
-            byte r0 = r9[r3]
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_ACTIVATE_STATUS = r0
-            r0 = 58
-            goto L_0x000a
-        L_0x0524:
-            byte r0 = r9[r2]
-            r0 = r0 & 255(0xff, float:3.57E-43)
-            r1 = 59
-            if (r0 != r1) goto L_0x0430
-            java.lang.String r0 = r8.readSn(r9)
-            com.freevisiontech.fvmobile.utils.BlePtzParasConstant.GET_PTZ_SN_CODE = r0
-            r0 = 59
-            goto L_0x000a
-        */
-        throw new UnsupportedOperationException("Method not decompiled: com.freevisiontech.fvmobile.utils.BleNotifyDataUtil.setPtzGetParametersNotifyData(byte[]):byte");
+    /**
+     * Ответ стабилизатора на запрос параметра (тег 0xA3).
+     * Байт 1 — номер параметра, дальше его значение. Возвращает номер параметра,
+     * 0 — кадр не распознан.
+     */
+    public byte setPtzGetParametersNotifyData(byte[] value) {
+        if (value == null) {
+            return 0;
+        }
+        if ((value[0] & 255) != FRAME_TAG_PARAMETER_REPLY) {
+            return 0;
+        }
+        switch (value[1] & 255) {
+            case 5:
+                BlePtzParasConstant.SET_PTZ_FOLLOW_MODE = value[2] & 255;
+                return 5;
+            case 9:
+                BlePtzParasConstant.SET_PITCH_OF_FOLLOW_SPEED_SETTING_FOR = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_FOLLOW_SPEED_SETTING_FOR = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_FOLLOW_SPEED_SETTING_FOR = value[4] & 255;
+                return 9;
+            case 10:
+                BlePtzParasConstant.SET_PITCH_OF_PTZ_FOLLOW_DEADBAND = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_PTZ_FOLLOW_DEADBAND = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_PTZ_FOLLOW_DEADBAND = value[4] & 255;
+                return 10;
+            case 11:
+                BlePtzParasConstant.SET_PITCH_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[2];
+                BlePtzParasConstant.SET_ROLL_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[3];
+                BlePtzParasConstant.SET_YAW_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[4];
+                return 11;
+            case 12:
+                BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_DEAD_ZONE = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_DEAD_ZONE = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_DEAD_ZONE = value[4] & 255;
+                return 12;
+            case 13:
+                BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SPEED = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SPEED = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SPEED = value[4] & 255;
+                return 13;
+            case 14:
+                BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[3] & 255;
+                BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[4] & 255;
+                return 14;
+            case 15:
+                BlePtzParasConstant.SET_UP_OR_DOWN_OF_ROCKER_FOR_ORIENTATION = value[2] & 255;
+                BlePtzParasConstant.SET_LEFT_OR_RIGHT_OF_ROCKER_FOR_ORIENTATION = value[3] & 255;
+                return 15;
+            case 16:
+                BlePtzParasConstant.SET_MOTOR_DORMANCY_SWITCH = value[2] & 255;
+                return 16;
+            case 17:
+                BlePtzParasConstant.SET_SILENT_MODE_SWITCH = value[2] & 255;
+                return 17;
+            case 18:
+                BlePtzParasConstant.SET_MANUAL_MODE_SWITCH = value[2] & 255;
+                return 18;
+            case 19:
+                BlePtzParasConstant.SET_PTZ_SELF_TIMER_SWITCH = value[2] & 255;
+                return 19;
+            case 20:
+                BlePtzParasConstant.SET_PTZ_ATTITUDE_RESET_SWITCH = value[2] & 255;
+                return 20;
+            case 21:
+                BlePtzParasConstant.SET_SELF_FOLLOW_MODE_SWITCH = value[2] & 255;
+                return 21;
+            case 22:
+                BlePtzParasConstant.SET_PHONE_CHECK_SWICTH = value[2] & 255;
+                return 22;
+            case 23:
+                BlePtzParasConstant.SET_PTZ_CALIBRATION_SWITCH = value[2] & 255;
+                return 23;
+            case 24:
+                BlePtzParasConstant.SET_PHONE_BATTERY_CHARGING_SWITCH = value[2] & 255;
+                return 24;
+            case 25:
+                BlePtzParasConstant.SET_CONTEXTUAL_MODEL = value[2] & 255;
+                return 25;
+            case 26:
+                BlePtzParasConstant.GET_IMU_FIRMWARE_BOOT_VERSION =
+                        getVersion2String(value[5], value[4], value[3], value[2]);
+                BlePtzParasConstant.GET_IMU_FIRMWARE_APP_VERSION_STRING =
+                        getVersion2String(value[9], value[8], value[7], value[6]);
+                BlePtzParasConstant.GET_GMU_FIRMWARE_BOOT_VERSION =
+                        getVersion2String(value[13], value[12], value[11], value[10]);
+                BlePtzParasConstant.GET_GMU_FIRMWARE_APP_VERSION_STRING =
+                        getVersion2String(value[17], value[16], value[15], value[14]);
+                BlePtzParasConstant.GET_GMU_FIRMWARE_ID = value[18] & 255;
+                BlePtzParasConstant.GET_IMU_FIRMWARE_ID = value[19] & 255;
+                return 26;
+            case 27:
+                BlePtzParasConstant.GET_COMMUNICATION_PROTOCOL_VERSION =
+                        getVersion2String(value[3], value[2]);
+                BlePtzParasConstant.GET_PRODUCT_ID_NUMBER =
+                        getVersion2String(value[9], value[8], value[7], value[6], value[5], value[4]);
+                BlePtzParasConstant.GET_PTZ_MAC_ADDRESS =
+                        getVersion2String(value[15], value[14], value[13], value[12], value[11], value[10]);
+                return 27;
+            case 28:
+                BlePtzParasConstant.SET_PTZ_FOLLOW_MODE = value[2] & 255;
+                BlePtzParasConstant.SET_PITCH_OF_FOLLOW_SPEED_SETTING_FOR = value[3] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_FOLLOW_SPEED_SETTING_FOR = value[4] & 255;
+                BlePtzParasConstant.SET_YAW_OF_FOLLOW_SPEED_SETTING_FOR = value[5] & 255;
+                BlePtzParasConstant.SET_PITCH_OF_PTZ_FOLLOW_DEADBAND = value[6] & 255;
+                BlePtzParasConstant.SET_YAW_OF_PTZ_FOLLOW_DEADBAND = value[7] & 255;
+                BlePtzParasConstant.SET_PITCH_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[8];
+                BlePtzParasConstant.SET_ROLL_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[9];
+                BlePtzParasConstant.SET_YAW_OF_PTZ_ATTITUDE_ANGLE_FOR_FINE_TUNING = value[10];
+                BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_DEAD_ZONE = value[11] & 255;
+                BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_DEAD_ZONE = value[12] & 255;
+                BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SPEED = value[13] & 255;
+                BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SPEED = value[14] & 255;
+                BlePtzParasConstant.SET_PITCH_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[15] & 255;
+                BlePtzParasConstant.SET_YAW_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[16] & 255;
+                return 28;
+            case 29:
+                BlePtzParasConstant.SET_UP_OR_DOWN_OF_ROCKER_FOR_ORIENTATION = value[2] & 255;
+                BlePtzParasConstant.SET_LEFT_OR_RIGHT_OF_ROCKER_FOR_ORIENTATION = value[3] & 255;
+                BlePtzParasConstant.SET_MOTOR_DORMANCY_SWITCH = value[4] & 255;
+                BlePtzParasConstant.SET_SILENT_MODE_SWITCH = value[5] & 255;
+                BlePtzParasConstant.SET_MANUAL_MODE_SWITCH = value[6] & 255;
+                BlePtzParasConstant.SET_PTZ_SELF_TIMER_SWITCH = value[7] & 255;
+                BlePtzParasConstant.SET_PTZ_ATTITUDE_RESET_SWITCH = value[8] & 255;
+                BlePtzParasConstant.SET_SELF_FOLLOW_MODE_SWITCH = value[9] & 255;
+                BlePtzParasConstant.SET_PHONE_CHECK_SWICTH = value[10] & 255;
+                BlePtzParasConstant.SET_PTZ_CALIBRATION_SWITCH = value[11] & 255;
+                BlePtzParasConstant.SET_PHONE_BATTERY_CHARGING_SWITCH = value[12] & 255;
+                BlePtzParasConstant.SET_CONTEXTUAL_MODEL = value[13] & 255;
+                if (this.mPtzType.equals(BleConstant.FM_300)) {
+                    BlePtzParasConstant.SET_FM300_KALEIDOSCOPE_MODE_SWITCH = value[14] & 255;
+                } else {
+                    BlePtzParasConstant.SET_ROLL_OR_EXPOSURE_MODEL = value[14] & 255;
+                }
+                MoveTimelapseUtil.getInstance();
+                MoveTimelapseUtil.setCameraFvShareSleep(BlePtzParasConstant.SET_MOTOR_DORMANCY_SWITCH);
+                return 29;
+            case 30:
+                readBatteryParameters(value);
+                return 30;
+            case 31:
+                readBatteryParameters(value);
+                return 31;
+            case 32:
+                /* в оригинале все три оси читаются из value[2] */
+                BlePtzParasConstant.GET_PITCH_OF_PTZ_MOTOR_OUTPUT = value[2] & 255;
+                BlePtzParasConstant.GET_ROLL_OF_PTZ_MOTOR_OUTPUT = value[2] & 255;
+                BlePtzParasConstant.GET_YAW_OF_PTZ_MOTOR_OUTPUT = value[2] & 255;
+                return 32;
+            case 33:
+                BlePtzParasConstant.GET_PITCH_OF_PTZ_REAL_TIME_ATTITUDE = value[2];
+                BlePtzParasConstant.GET_ROLL_OF_PTZ_REAL_TIME_ATTITUDE = value[3];
+                BlePtzParasConstant.GET_YAW_OF_PTZ_REAL_TIME_ATTITUDE = value[4];
+                return 33;
+            case 37:
+                /* в оригинале метод возвращает 0, а не 37 */
+                BlePtzParasConstant.SET_ROLL_OF_FOLLOW_SPEED_SETTING_FOR = value[2] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_PTZ_FOLLOW_DEADBAND = value[3] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_DEAD_ZONE = value[4] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SPEED = value[5] & 255;
+                BlePtzParasConstant.SET_ROLL_OF_ROCKER_FOR_SENSITIVITY_CURVE = value[6] & 255;
+                BlePtzParasConstant.GET_PTZ_FN_OPTION = value[7] & 255;
+                BlePtzParasConstant.SET_FOCUS_KNOB_FUNCTION = value[10] & 255;
+                BlePtzParasConstant.SET_THUMB_WHEEL_SELECTION = value[10] & 255;
+                if (BlePtzParasConstant.SET_THUMB_WHEEL_SELECTION == 1) {
+                    BlePtzParasConstant.SET_THUMB_WHEEL_SELECTION = 21;
+                }
+                return 0;
+            case 49:
+                BlePtzParasConstant.SET_ROLL_OR_EXPOSURE_MODEL = value[2] & 255;
+                return 49;
+            case 58:
+                BlePtzParasConstant.GET_PTZ_ACTIVATE_STATUS = value[2];
+                return 58;
+            case 59:
+                BlePtzParasConstant.GET_PTZ_SN_CODE = readSn(value);
+                return 59;
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * Параметры 30 и 31 несут один и тот же блок телеметрии батареи.
+     */
+    private void readBatteryParameters(byte[] value) {
+        BlePtzParasConstant.GET_PTZ_BATTERY_CHARGING_NOTIFY = value[2] & 255;
+        BlePtzParasConstant.GET_PTZ_BATTERY_TEMPERATURE = value[3];
+        BlePtzParasConstant.GET_PTZ_BATTERY_SURPLUS_CAPACITY_PERCENTAGE = value[4] & 255;
+        BlePtzParasConstant.GET_PTZ_BATTERY_SURPLUS_LIFE_PERCENTAGE = value[5] & 255;
+        BlePtzParasConstant.GET_PTZ_BATTERY_VOLTAGE = readInt16(value, 6);
+        int capacity = readInt16(value, 8);
+        if (capacity > 32767) {
+            capacity -= 65536;
+        }
+        BlePtzParasConstant.GET_PTZ_BATTERY_CAPACITY = capacity;
+        BlePtzParasConstant.GET_PTZ_BATTERY_SURPLUS_CAPACITY = readInt16(value, 10);
+        BlePtzParasConstant.GET_PTZ_BATTERY_FULL_CAPACITY = readInt16(value, 12);
+        BlePtzParasConstant.GET_PTZ_BATTERY_DESIGN_CAPACITY = readInt16(value, 14);
+        BlePtzParasConstant.GET_PTZ_BATTERY_CIRCULATION_COUNT = readInt16(value, 16);
+    }
+
+    private static int readInt16(byte[] value, int offset) {
+        return (value[offset] & 255) | ((value[offset + 1] & 255) << 8);
     }
 
     private String readSn(byte[] value) {

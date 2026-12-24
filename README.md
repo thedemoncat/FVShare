@@ -20,7 +20,7 @@ FVShare v2.4.5 — [скачать на GitHub Release](https://github.com/thede
 ```
 distributions/        дистрибутивы APK/XAPK (в git не хранятся; скачивание — GitHub Release; описание — distributions/README.md)
 firmware/             прошивки устройства: рабочие в obb/, отладочные сборки в корне
-jadx_out/             второе дерево разбора (sources/); сырые ресурсы — в _work/ (не в git)
+jadx_out/             второе дерево разбора (sources/)
 com.freevisiontech.fvmobile_source_from_JADX/   первое дерево разбора
 esp32_tester/         эмулятор телефона на ESP32-S3 (PlatformIO)
 _work/                рабочая папка: Ghidra, отчёты, скрипты, логи, снимки (не в git)
